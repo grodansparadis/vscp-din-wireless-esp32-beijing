@@ -76,7 +76,7 @@ The module has no VSCP bootloader (the standard register for the bootloader algo
 
 Both transports are always in the firmware; the settings for the one not in use are just not used.
 
-> Change the link protocol password before the module goes on a network you share with others. Anyone who can log in can set the outputs.
+> **Security.** Change the link protocol password before the module goes on a network you share with others: anyone who can log in can set the outputs. UDP and multicast have no login at all: any host on the local network can send events to the module, including register writes that set the outputs. On a network you do not trust, turn UDP and multicast off in menuconfig and use the link protocol or MQTT (with a broker that needs a login).
 
 ## Erase the settings
 

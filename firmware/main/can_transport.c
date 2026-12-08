@@ -44,7 +44,7 @@ static const char *TAG = "can";
 
 #define CAN_BITRATE        125000 // CAN4VSCP
 #define CAN_TX_SLOTS       16     // Frames waiting to be sent
-#define CAN_TX_TIMEOUT_MS  50     // Wait this long for room in the send queue
+#define CAN_TX_TIMEOUT_MS  0      // No waiting: called from the core task. A full queue drops the event
 #define CAN_RX_QUEUE_SIZE  32
 #define CAN_TASK_STACK     4096
 #define CAN_TASK_PRIORITY  6

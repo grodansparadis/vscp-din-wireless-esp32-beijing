@@ -44,7 +44,7 @@ The module joins the Wi-Fi network set in the firmware and is a Level II node, r
 | Multicast | Group 224.0.23.158, port 44444 | [VSCP frames](https://grodansparadis.github.io/vscp-doc-spec/#/./vscp_multicast) on the VSCP multicast group |
 | MQTT | Off; broker set in the firmware | [VSCP JSON events](https://grodansparadis.github.io/vscp-doc-spec/#/./vscp_over_mqtt), published on `vscp/{guid}/{class}/{type}`, received on `vscp/{guid}/in` |
 
-Events received over any of them are handled by the module (register read/write and the other protocol events) and run through the decision matrix. Events from the module are sent over all of them.
+UDP and multicast frames are not encrypted and need no login, so any host on the local network can control the module over them; turn them off on a network you do not trust (see [Building](./firmware.md)). Events received over any of them are handled by the module (register read/write and the other protocol events) and run through the decision matrix. Events from the module are sent over all of them.
 
 ### GUID
 

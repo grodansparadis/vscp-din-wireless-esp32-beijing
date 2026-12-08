@@ -31,7 +31,7 @@ With the default debounce count of 3 the first event comes after 400 ms and then
 
 ## Outputs
 
-An output is used only when bit 7 (enable) of its output control register (page 0, 24-33) is set. It can be set on and off by:
+An output is used only when bit 7 (enable) of its output control register (page 0, 24-33) is set. Clearing bit 7 turns the output off and stops a pulse train on it. An enabled output can be set on and off by:
 
 - writing 1 or 0 to its status register (page 0, 14-23)
 - the [decision matrix](./decisionmatrix.md) actions SET, CLR, TOGGLE, PULSEON, PULSEOFF and SHORTPULSE

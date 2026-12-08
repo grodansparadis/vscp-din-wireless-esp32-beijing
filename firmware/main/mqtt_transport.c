@@ -38,7 +38,7 @@
 
 static const char *TAG = "mqtt";
 
-#define MQTT_JSON_MAX  2048 // A VSCP JSON event with 512 data bytes fits
+#define MQTT_JSON_MAX  3072 // A VSCP JSON event with 512 data bytes ("255," each) and its header fits
 #define MQTT_TOPIC_MAX 128
 
 static esp_mqtt_client_handle_t s_client;

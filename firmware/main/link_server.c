@@ -370,8 +370,7 @@ cb_shutdown(vscp_link_ctx_t *pctx)
 static int
 cb_restart(vscp_link_ctx_t *pctx)
 {
-  cb_write_client(pctx, VSCP_LINK_MSG_OK);
-  vscp_core_request_restart(); // Saves pending changes first
+  vscp_core_request_restart(); // Saves pending changes first. The library answers +OK
   return VSCP_ERROR_SUCCESS;
 }
 

@@ -98,7 +98,7 @@ typedef struct {
   uint8_t out;            // Output: 1 = on
   uint8_t in;             // Input: debounced state, 1 = on
   uint8_t in_cnt;         // Input: samples the input has differed from 'in'
-  uint8_t btn_cnt;        // Button mode: 100 ms steps held low
+  uint16_t btn_cnt;       // Button mode: 100 ms steps held low (up to 256)
   uint8_t btn_sent;       // Button mode: an event has been sent for this press
   uint8_t pulse_active;   // Output: pulse train running
   uint16_t pulse_timer;   // Output: seconds to the next pulse edge
@@ -118,6 +118,7 @@ static const int s_gpio[BEIJING_CHANNELS] = {
 static portMUX_TYPE s_mux             = portMUX_INITIALIZER_UNLOCKED;
 static volatile uint16_t s_short_armed = 0; // Short pulse running
 static volatile uint16_t s_short_done  = 0; // Short pulse ended, Off event not sent yet
+static int64_t s_short_end_us[BEIJING_CHANNELS]; // When the running short pulse ends
 
 static uint8_t s_stream_seconds; // Seconds since the last I/O value event
 
@@ -415,9 +416,12 @@ short_timer_cb(void *arg)
 {
   int i         = (int) (intptr_t) arg;
   uint16_t mask = (uint16_t) (1u << i);
+  int64_t now   = esp_timer_get_time();
 
   portENTER_CRITICAL(&s_mux);
-  if (s_short_armed & mask) {
+  // A late callback of an earlier pulse (stopped while it was running) must
+  // not end a new pulse: the time must have come for the pulse that is armed.
+  if ((s_short_armed & mask) && (now >= s_short_end_us[i])) {
     s_short_armed &= ~mask;
     gpio_set_level(s_gpio[i], OUTPUT_LEVEL(0));
     s_short_done |= mask;
@@ -535,6 +539,7 @@ short_pulse(int i)
 
   output_set(i, 1);
   portENTER_CRITICAL(&s_mux);
+  s_short_end_us[i] = esp_timer_get_time() + (int64_t) ms * 1000;
   s_short_armed |= (uint16_t) (1u << i);
   portEXIT_CRITICAL(&s_mux);
   esp_timer_start_once(s_ch[i].short_timer, (uint64_t) ms * 1000);
@@ -1115,8 +1120,15 @@ output_ctrl_changed(int i, uint8_t old)
   if (is_input(i)) {
     return;
   }
+  // Disabled: off, so it can not be left on with no way to turn it off
+  if (!(val & OUTPUT_CTRL_ENABLED)) {
+    if (old & OUTPUT_CTRL_ENABLED) {
+      pulse_stop(i);
+    }
+    return;
+  }
   // Pulse bit: start or stop the pulse train
-  if ((val & OUTPUT_CTRL_PULSE) && (val & OUTPUT_CTRL_ENABLED) && !s_ch[i].pulse_active) {
+  if ((val & OUTPUT_CTRL_PULSE) && !s_ch[i].pulse_active) {
     pulse_start(i);
   }
   else if (!(val & OUTPUT_CTRL_PULSE) && s_ch[i].pulse_active) {
@@ -1202,7 +1214,14 @@ cb_write_reg(vscp_frmw2_firmware_context_t *pctx, uint16_t page, uint32_t reg, u
         return VSCP_ERROR_INDEX_OOB;
       }
       s_regs.pg1[reg] = val;
-      if (reg >= REG1_CH0_PROTECT_TIME) {
+      if (reg < REG1_CH0_PROTECT_TIME) {
+        // New pulse time: do not wait out a longer old one
+        int i = reg / 2;
+        if (s_ch[i].pulse_active && (s_ch[i].pulse_timer > pulse_time(i))) {
+          s_ch[i].pulse_timer = pulse_time(i);
+        }
+      }
+      else {
         // New protection time: restart the timer of an output that is on
         int i = (reg - REG1_CH0_PROTECT_TIME) / 2;
         if (!is_input(i) && s_ch[i].out) {
@@ -1323,6 +1342,11 @@ core_task(void *arg)
     if ((BEIJING_TRANSPORT_CAN == s_transport) && (s_fw.nickname != s_regs.nickname)) {
       s_regs.nickname = s_fw.nickname;
       regs_changed();
+    }
+    // On Wi-Fi a dropped nickname is never found again: take the saved or
+    // configured one back, so CLASS1.PROTOCOL register access keeps working
+    if ((BEIJING_TRANSPORT_WIFI == s_transport) && (NICKNAME_FREE == s_fw.nickname)) {
+      regs_to_context();
     }
 
     short_done_work();

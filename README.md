@@ -1,5 +1,7 @@
 # vscp-din-wireless-esp32-beijing
 
+[![Build](https://github.com/grodansparadis/vscp-din-wireless-esp32-beijing/actions/workflows/build.yml/badge.svg)](https://github.com/grodansparadis/vscp-din-wireless-esp32-beijing/actions/workflows/build.yml)
+
 Version 2 of the Beijing I/O module: the [CAN4VSCP Beijing](https://github.com/grodansparadis/can4vscp-beijing) on an ESP32-S3, with CAN **or** Wi-Fi.
 
 Beijing has ten I/O channels, each an input or an output. Inputs send On/Off or TurnOn/TurnOff events when they change, raise alarms, and can work as button inputs. Outputs are set by registers and by other nodes' events through the decision matrix, and can pulse, give short pulses and turn themselves off with a protection timer. It has the same registers, events and decision matrix as the CAN4VSCP Beijing.
